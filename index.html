@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TQQQ 최종 전략 시뮬레이터</title>
+<meta name="claude:search" content="TQQQ 매매 규칙을 과거 주가로 다시 돌려 보는 백테스트 계산기. 시작·끝 연월과 자본금을 넣으면 TQQQ 주가 그래프 위에 언제 사고 팔았는지 화살표로 보여 주고, 하락장 대피(현금, PSQ·QID·SQQQ 인버스) 규칙을 켜고 끄며 첫날 TQQQ·QQQ 전부 매수와 평가액을 비교한 선 그래프, 연도별·월별 수익률 표, 매매 기록 표를 보여 준다. 흑백 바탕에 민트색 면을 쓴 계산기 화면.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e0e);--ink:light-dark(#111,#f1f3f2);--mut:light-dark(#5b605e,#a3aaa7);--line:light-dark(#e3e6e4,#262a28);--mint:light-dark(#b8f5d0,#123a26);--mintInk:light-dark(#0b3b22,#b8f5d0);--card:light-dark(#f6f7f6,#161918);
+--s1:light-dark(#111,#f1f3f2);--s2:light-dark(#d9480f,#ff8a5b);--s3:light-dark(#1c64c4,#79acff);--ma:light-dark(#9aa19e,#6f7773);
+--buy:light-dark(#1c64c4,#79acff);--cash:light-dark(#d9480f,#ff8a5b);--qqq:light-dark(#6d4bb8,#b49cff);--psq:light-dark(#0f766e,#4fd1c5);--neg:light-dark(#b42318,#ff8f85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk","Noto Sans KR",sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(27px,4.2vw,46px)}
+h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.top{background:var(--mint);color:var(--mintInk);padding:26px 0 22px}
+.top .k{font-size:15px;margin:0 0 8px}
+.top .sub{margin:12px 0 0;max-width:75ch}
+form{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;margin-top:20px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.row2{display:flex;gap:6px}
+select,input[type=number]{font:16px Inter,"Noto Sans KR",sans-serif;height:44px;padding:0 10px;border:1.5px solid color-mix(in srgb,var(--mintInk) 35%,transparent);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=number]{width:130px}
+.chk{display:flex;align-items:center;gap:8px;height:44px;font-size:15px;font-weight:600}
+.chk input{width:20px;height:20px;accent-color:var(--mintInk)}
+button{font:600 14px Inter,"Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--mintInk);background:transparent;color:var(--mintInk);cursor:pointer}
+button[aria-pressed=true]{background:var(--mintInk);color:var(--mint)}
+main button{border-color:var(--ink);color:var(--ink);min-height:38px}
+main button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--s3);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.err{color:#b00020;font-weight:600;margin:8px 0 0;min-height:1em}
+section{padding:26px 0 4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px 18px 12px;border-top:4px solid var(--c)}
+.card h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:center}
+.sw{width:22px;height:4px;border-radius:2px;background:var(--c);flex:none}
+.big{font-size:clamp(28px,3.4vw,38px)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+.card dt{color:var(--mut)}.card dd{margin:0;text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.chartbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:4px}
+.legend span{display:flex;align-items:center;gap:6px}
+.chart{position:relative}
+svg{width:100%;display:block;touch-action:pan-y}
+#px{height:clamp(320px,56vh,520px)}
+#val{height:clamp(240px,38vh,360px)}
+svg text{font:12px Inter,"Noto Sans KR",sans-serif;fill:var(--mut)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px #0002;display:none;min-width:190px;max-width:290px;font-variant-numeric:tabular-nums;z-index:2}
+.tip div{display:flex;justify-content:space-between;gap:12px}
+.tip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.tip p{margin:6px 0 0;padding-top:6px;border-top:1px solid var(--line);font-weight:600}
+.note{color:var(--mut);font-size:14px;margin:8px 0 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{font-weight:600;color:var(--mut);font-size:13px;background:var(--bg)}
+td.w{font-weight:700}
+.neg{color:var(--neg)}
+.cols{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:28px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.box{max-height:600px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.log td:nth-child(3),.log th:nth-child(3){white-space:normal;text-align:start;min-width:210px}
+.log td:nth-child(2),.log th:nth-child(2){text-align:start}
+.log tr{cursor:pointer}
+.log tr.on td{background:color-mix(in srgb,var(--mint) 55%,transparent)}
+.tag{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px 24px;padding:0;margin:0;list-style:none;font-size:15px}
+.rules li{border-left:3px solid var(--mint);padding:2px 0 2px 12px}
+footer{margin:28px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 6px}input[type=number]{width:110px}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <p class="k">TQQQ 최종 전략 시뮬레이터 · 과거 주가로 다시 돌려 보기</p>
+  <h1 id="head">계산 중…</h1>
+  <p class="sub" id="sub"></p>
+  <form id="f" autocomplete="off">
+   <label>시작<span class="row2"><select id="sy" aria-label="시작 연도"></select><select id="sm" aria-label="시작 월"></select></span></label>
+   <label>끝<span class="row2"><select id="ey" aria-label="끝 연도"></select><select id="em" aria-label="끝 월"></select></span></label>
+   <label>자본금 (만원)<input type="number" id="cap" min="1" step="100" value="10000"></label>
+   <span class="chk"><input type="checkbox" id="qcOn" checked><label for="qcOn" style="display:inline;font-size:15px">하락장 대피 (QQQ 50일선)</label></span>
+   <label>대피할 때<select id="shel"><option value="C">현금</option><option value="PSQ:1">PSQ 100% (반대 1배)</option><option value="PSQ:0.5">PSQ 50% + 현금 50%</option><option value="QID:1">QID 100% (반대 2배)</option><option value="QID:0.5">QID 50% + 현금 50%</option><option value="SQQQ:1">SQQQ 100% (반대 3배)</option><option value="SQQQ:0.5">SQQQ 50% + 현금 50%</option></select></label>
+   <span class="chk"><input type="checkbox" id="osOn" checked><label for="osOn" style="display:inline;font-size:15px">과매도 탈출 (인버스 중 RSI 30 아래로 → QQQ 10일)</label></span>
+   <span class="chk"><input type="checkbox" id="fxOn" checked><label for="fxOn" style="display:inline;font-size:15px">원/달러 환율 반영</label></span>
+  </form>
+  <div class="presets" id="presets"></div>
+  <p class="err" id="err" role="alert"></p>
+ </div>
+</header>
+
+<main class="wrap">
+ <section aria-labelledby="h-sum">
+  <h2 id="h-sum">결과 한눈에</h2>
+  <div class="cards" id="cards"></div>
+ </section>
+
+ <section aria-labelledby="h-px">
+  <h2 id="h-px">언제 사고 팔았나</h2>
+  <div class="legend">
+   <span><svg width="14" height="14" viewBox="-7 -7 14 14" style="width:14px"><path d="M0,-6 L6,5 L-6,5Z" fill="var(--buy)"/></svg>TQQQ 매수</span>
+   <span><svg width="14" height="14" viewBox="-7 -7 14 14" style="width:14px"><path d="M0,6 L6,-5 L-6,-5Z" fill="var(--cash)"/></svg>TQQQ 매도 → 현금</span>
+   <span><svg width="14" height="14" viewBox="-7 -7 14 14" style="width:14px"><path d="M0,6 L6,-5 L-6,-5Z" fill="var(--qqq)"/></svg>QQQ로 바꿈</span>
+   <span><svg width="14" height="14" viewBox="-7 -7 14 14" style="width:14px"><path d="M0,-6 L6,5 L-6,5Z" fill="var(--qqq)"/></svg>대피 끝, QQQ 다시 삼</span>
+   <span><svg width="14" height="14" viewBox="-7 -7 14 14" style="width:14px"><path d="M0,6 L6,-5 L-6,-5Z" fill="var(--psq)"/></svg>인버스로 대피</span>
+   <span><i style="width:22px;height:0;border-top:2.5px solid var(--s1);display:inline-block"></i>TQQQ 가격</span>
+   <span><i style="width:22px;height:0;border-top:2px dashed var(--ma);display:inline-block"></i>200일선</span>
+  </div>
+  <div class="chart"><svg id="px" role="img" aria-label="TQQQ 가격과 매수·매도 화살표"></svg><div class="tip" id="tip1"></div></div>
+  <p class="note">화살표는 실제로 사고판 날의 시가 위치예요. 그래프 아래 띠는 그때 들고 있던 것(파랑 TQQQ, 보라 QQQ, 주황 현금, 청록 인버스)이에요. 가격은 로그 눈금이에요. 빗금 구간은 TQQQ 상장(2010-02-11) 전 추정 가격이에요. 기간을 좁히면 화살표가 더 잘 보여요.</p>
+ </section>
+
+ <section aria-labelledby="h-val">
+  <div class="chartbar">
+   <h2 id="h-val" style="margin:0">평가액 비교</h2>
+   <div role="group" aria-label="세로 눈금"><button type="button" id="bLog" aria-pressed="true">로그 눈금</button> <button type="button" id="bLin" aria-pressed="false">일반 눈금</button></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="chart"><svg id="val" role="img" aria-label="평가액 비교 선 그래프"></svg><div class="tip" id="tip2"></div></div>
+ </section>
+
+ <section class="cols">
+  <div>
+   <div class="chartbar"><h2 id="h-ret" style="margin:0">연도별 수익률</h2>
+    <div role="group" aria-label="수익률 단위" id="per"><button type="button" data-p="y" aria-pressed="true">연도별</button> <button type="button" data-p="m" aria-pressed="false">월별</button></div></div>
+   <div class="box" style="margin-top:8px"><table id="yt"></table></div>
+   <p class="note" id="per-note">굵은 글씨는 그해 가장 나은 쪽이에요. 첫해와 마지막 해는 고른 기간만큼만 계산해요.</p>
+  </div>
+  <div>
+   <h2>매매 기록 <span id="nlog" style="font-size:16px;color:var(--mut)"></span></h2>
+   <div class="filters" role="group" aria-label="매매 종류" id="flt"></div>
+   <div class="box"><table class="log" id="lt"></table></div>
+   <p class="note">줄을 누르면 위 그래프에서 그 날을 표시해요. 날짜는 신호 다음 거래일(실제 매매일), 가격은 그날 TQQQ 시가(달러)예요. QQQ를 사고판 줄도 위치는 TQQQ 가격 위에 표시해요.</p>
+  </div>
+ </section>
+
+ <section aria-labelledby="h-rule">
+  <h2 id="h-rule">우리 최종 전략 규칙</h2>
+  <ul class="rules">
+   <li><b>200일선</b> TQQQ 종가가 200일 평균 -1% 아래면 전부 QQQ, +1% 위로 올라서면 전부 TQQQ.</li>
+   <li><b>과매도 매수</b> RSI(14)가 30 아래로 내려가는 날 가진 것 전부 TQQQ. 200일선 아래에서는 TQQQ가 200일선보다 25% 넘게 낮을 때만.</li>
+   <li><b>손절</b> 200일선 아래에서 산 TQQQ가 평단 -40%면 전부 QQQ, 200일선 위로 갈 때까지 과매도 매수 멈춤.</li>
+   <li><b>200일 이격도 146</b> 종가 ÷ 200일 평균 × 100 ≥ 146이면 TQQQ 전량 매도 후 현금, 110 이하로 식으면 다시 전부 TQQQ.</li>
+   <li><b>단기 과열</b> 9일 이격도 ≥ 108이면서 200일 이격도 ≥ 130이면 TQQQ 전량 매도 후 현금, 종가가 9일 평균 아래로 오면 다시 전부 TQQQ.</li>
+   <li><b>하락장 대피 (켜기·끄기)</b> 200일선 아래에서 QQQ로 가야 할 때, QQQ 종가가 50일 평균 아래면 QQQ 대신 현금(또는 고른 인버스 ETF, 절반이면 나머지는 현금)으로 기다리고, 50일 평균 위로 올라오면 다시 QQQ. 들고 있던 QQQ도 50일 평균 아래로 내려가면 팔고 대피. 인버스는 상장 전(PSQ 2006-06, QID 2006-07, SQQQ 2010-02) QQQ 하루 등락 ×(-1·-2·-3)로 만든 추정 가격이에요.</li>
+   <li><b>과매도 탈출 (켜기·끄기)</b> 인버스로 대피해 있을 때 TQQQ RSI(14)가 30 아래로 내려가면 인버스를 팔고 전부 QQQ. 그 뒤 10거래일 동안은 QQQ가 50일 평균 아래여도 다시 대피하지 않아요(10일이 지나면 원래 대피 규칙대로).</li>
+   <li><b>매매 방식</b> 모두 전날 종가로 판단하고 다음 거래일 시가에 매매, 수수료 0.1%.</li>
+  </ul>
+ </section>
+
+ <footer>
+  <p id="src"></p>
+  <p>'원/달러 환율 반영'을 켜면 매매·평가를 그날 환율로 원화로 바꿔 계산해요(2003년 12월 전은 미국 연준 환율, 그 뒤는 야후 환율). 끄면 달러 수익률을 원화 금액에 그대로 적용해요. '첫날 전부 매수'는 시작일 시가에 자본금 전부로 사서 그대로 들고 있는 거예요. 세금·배당은 넣지 않았어요.</p>
+  <p><b>과거 주가로 한 시험이에요. 실제 주문은 하지 않았고, 미래 수익을 뜻하지 않아요.</b></p>
+ </footer>
+</main>
+
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+const S = window.SIM, P = S.P, D = P.d, N = D.length;
+const $ = (id) => document.getElementById(id);
+const firstY = 2000, last = D[N - 1], lastY = +last.slice(0, 4), lastM = +last.slice(5, 7);
+const KEY = "tqqqFinalSim5";
+let logScale = true, cur = null, sel = null, flt = "all";
+
+const won = (v) => { const a = Math.abs(v), s = v < 0 ? "-" : "", t = (x, d) => (+x.toFixed(d)).toLocaleString("ko-KR", { maximumFractionDigits: d });
+  if (a >= 1e12) return s + t(a / 1e12, a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2) + "조";
+  if (a >= 1e8) return s + t(a / 1e8, a >= 1e10 ? 0 : a >= 1e9 ? 1 : 2) + "억";
+  if (a >= 1e4) return s + Math.round(a / 1e4).toLocaleString("ko-KR") + "만";
+  return s + Math.round(a).toLocaleString("ko-KR"); };
+const pct = (x, d = 1) => (x >= 0 ? "+" : "") + (x * 100).toLocaleString("ko-KR", { maximumFractionDigits: d, minimumFractionDigits: d }) + "%";
+const usd = (x) => "$" + (x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
+const ym = (s) => `${+s.slice(0, 4)}년 ${+s.slice(5, 7)}월`;
+const lb = (s) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; D[m] < s ? lo = m + 1 : hi = m; } return lo; };
+const pad = (m) => String(m).padStart(2, "0");
+const mdd = (a) => { let pk = a[0], m = 0; for (const v of a) { if (v > pk) pk = v; m = Math.min(m, v / pk - 1); } return m; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const kindOf = (w) => w.includes("전부 TQQQ") ? "buy" : w.includes("현금으로 전부 QQQ") || w.includes("팔고 전부 QQQ") ? "qbuy" : /전부 (PSQ|QID|SQQQ)|(PSQ|QID|SQQQ) \d+%/.test(w) ? "psq" : w.includes("전부 QQQ") ? "qqq" : w.startsWith("시작") ? null : w.includes("현금") ? "cash" : null;
+const KIND = { buy: ["매수", "▲", "--buy"], cash: ["매도→현금", "▼", "--cash"], qqq: ["QQQ로", "▼", "--qqq"], qbuy: ["대피 끝→QQQ", "▲", "--qqq"], psq: ["인버스로", "▼", "--psq"] };
+const HOLD = { T: ["TQQQ", "--buy"], Q: ["QQQ", "--qqq"], C: ["현금", "--cash"], P: ["인버스", "--psq"] };
+
+const yrs = []; for (let y = firstY; y <= lastY; y++) yrs.push(y);
+for (const id of ["sy", "ey"]) $(id).innerHTML = yrs.map((y) => `<option value="${y}">${y}년</option>`).join("");
+for (const id of ["sm", "em"]) $(id).innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join("");
+const presets = [["2000년부터", 2000], ["2010년부터", 2010], ["2015년부터", 2015], ["2018년부터", 2018], ["최근 5년", lastY - 5], ["최근 3년", lastY - 3], ["최근 1년", lastY - 1]];
+$("presets").innerHTML = presets.map(([t], k) => `<button type="button" data-k="${k}">${t}</button>`).join("");
+$("flt").innerHTML = [["all", "전체"], ["buy", "▲ 매수"], ["cash", "▼ 현금으로"], ["qqq", "QQQ·인버스 관련"]].map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}">${t}</button>`).join("");
+
+function setVals(o) { for (const k in o) { const el = $(k); if (!el) continue; el.type === "checkbox" ? el.checked = o[k] : el.value = o[k]; } }
+function getVals() { return { sy: +$("sy").value, sm: +$("sm").value, ey: +$("ey").value, em: +$("em").value, cap: +$("cap").value, fxOn: $("fxOn").checked, qcOn: $("qcOn").checked, shel: $("shel").value, osOn: $("osOn").checked }; }
+setVals({ sy: 2015, sm: 1, ey: lastY, em: lastM, cap: 10000, fxOn: true, qcOn: true, shel: "SQQQ:1", osOn: true });
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) setVals(s); } catch (e) {}
+if ($("shel").selectedIndex < 0) $("shel").value = "SQQQ:1"; // 예전에 저장된 값이 목록에 없으면 알람과 같은 SQQQ 100%
+
+function run() {
+  const v = getVals();
+  try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {}
+  const s0 = `${v.sy}-${pad(v.sm)}`, e0 = `${v.ey}-${pad(v.em)}`;
+  const err = !(v.cap > 0) ? "자본금을 1만원 이상으로 넣어 주세요." : s0 > e0 ? "끝 연월이 시작 연월보다 앞이에요." : e0 > last.slice(0, 7) ? `자료는 ${last}까지 있어요.` : "";
+  $("err").textContent = err;
+  for (const b of $("presets").children) b.setAttribute("aria-pressed", String(presets[b.dataset.k][1] === v.sy && v.sm === 1 && v.ey === lastY && v.em === lastM));
+  if (err) return;
+  const i0 = lb(s0), i1 = Math.min(N, lb(`${v.em === 12 ? v.ey + 1 : v.ey}-${pad(v.em === 12 ? 1 : v.em + 1)}`));
+  if (i1 - i0 < 2) { $("err").textContent = "기간이 너무 짧아요."; return; }
+  const cap = v.cap * 1e4;
+  const inv = v.qcOn && v.shel !== "C" ? { sym: v.shel.split(":")[0], frac: +v.shel.split(":")[1] } : null; HOLD.P[0] = inv ? inv.sym : "인버스";
+  const osq = inv && v.osOn ? 10 : 0, st = S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq), noOs = osq ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv) : null, old = v.qcOn ? S.strategy(i0, i1, cap, v.fxOn, false) : null, cashSh = inv ? S.strategy(i0, i1, cap, v.fxOn, true, null) : null, ht = S.holdAll(i0, i1, cap, "TQQQ", v.fxOn), hq = S.holdAll(i0, i1, cap, "QQQ", v.fxOn);
+  for (const r of st.log) r.k = kindOf(r.what);
+  cur = { v, i0, i1, cap, st, old, cashSh, noOs, ht, hq }; sel = null;
+  render();
+}
+
+function stats(vals, cap, i0, i1) {
+  const yrs = (Date.parse(D[i1 - 1]) - Date.parse(D[i0])) / 864e5 / 365.25, end = vals[vals.length - 1];
+  return { end, tot: end / cap - 1, cagr: yrs > 0.05 ? Math.pow(end / cap, 1 / yrs) - 1 : null, mdd: mdd(vals) };
+}
+
+function render() {
+  const { v, i0, i1, cap, st, old, cashSh, noOs, ht, hq } = cur;
+  const no = noOs ? stats(noOs.vals, cap, i0, i1) : null;
+  const o = old ? stats(old.vals, cap, i0, i1) : null, cs = cashSh ? stats(cashSh.vals, cap, i0, i1) : null;
+  const shName = !v.qcOn ? "" : v.shel === "C" ? " + 현금 대피" : ` + ${$("shel").selectedOptions[0].textContent.replace(/ \(.*\)/, "")} 대피` + (v.osOn ? " + 과매도 탈출" : "");
+  const a = stats(st.vals, cap, i0, i1), b = stats(ht.vals, cap, i0, i1), c = stats(hq.vals, cap, i0, i1);
+  $("head").textContent = `${ym(D[i0])}부터 ${won(cap)}원, 우리 전략은 ${won(a.end)}원` + (o ? ` (대피 없이 ${won(o.end)}원)` : "");
+  $("sub").textContent = `같은 기간 TQQQ 첫날 전부 매수는 ${won(b.end)}원, QQQ 첫날 전부 매수는 ${won(c.end)}원이에요. (${D[i0]} ~ ${D[i1 - 1]}, 환율 ${v.fxOn ? `반영 ${Math.round(P.fx[i0]).toLocaleString("ko-KR")}원 → ${Math.round(P.fx[i1 - 1]).toLocaleString("ko-KR")}원` : "미반영"})`;
+  const f = (x) => (x == null ? "-" : pct(x, x < -0.995 ? 2 : 1));
+  const card = (cv, name, big, rows) => `<article class="card" style="--c:var(${cv})"><h3><span class="sw"></span>${name}</h3><div class="big">${big}</div><dl>${rows.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl></article>`;
+  $("cards").innerHTML =
+    card("--s1", "우리 최종 전략" + shName, won(a.end) + "원", [["수익률", f(a.tot)], ["연평균", f(a.cagr)], ["최대 낙폭", f(a.mdd)], ["매매 기록", `${st.log.filter((r) => r.k).length}건`], ...(no ? [["과매도 탈출 없이", `${won(no.end)}원 (낙폭 ${f(no.mdd)})`]] : []), ...(cs ? [["현금으로 대피하면", `${won(cs.end)}원 (낙폭 ${f(cs.mdd)})`]] : []), ...(o ? [["대피 없이", `${won(o.end)}원 (낙폭 ${f(o.mdd)})`]] : []), ["지금 들고 있는 것", HOLD[st.hold[st.hold.length - 1]][0]]]) +
+    card("--s2", "TQQQ 첫날 전부 매수", won(b.end) + "원", [["수익률", f(b.tot)], ["연평균", f(b.cagr)], ["최대 낙폭", f(b.mdd)]]) +
+    card("--s3", "QQQ 첫날 전부 매수", won(c.end) + "원", [["수익률", f(c.tot)], ["연평균", f(c.cagr)], ["최대 낙폭", f(c.mdd)]]);
+
+  retTable();
+
+  $("legend").innerHTML = [["--s1", "우리 전략" + shName, "solid"], ...(old ? [["--ma", "대피 없이", "dashed"]] : []), ["--s2", "TQQQ 첫날 전부 매수", "solid"], ["--s3", "QQQ 첫날 전부 매수", "solid"]].map(([cv, t, ls]) => `<span><i style="width:22px;height:0;border-top:3px ${ls} var(${cv});display:inline-block"></i>${t}</span>`).join("");
+  table(); draw();
+}
+
+// 연도별·월별 수익률 표 (월별은 최근 달이 위)
+let per = "y";
+function retTable() {
+  const { i0, i1, cap, st, old, ht, hq } = cur, n = per === "y" ? 4 : 7;
+  const ends = []; for (let i = i0; i < i1; i++) if (i === i1 - 1 || D[i + 1].slice(0, n) !== D[i].slice(0, n)) ends.push(i - i0);
+  const L = old ? [st, old, ht, hq] : [st, ht, hq]; let p = L.map(() => cap);
+  let rows = ends.map((k) => {
+    const r = L.map((s, j) => s.vals[k] / p[j] - 1); p = L.map((s) => s.vals[k]); const best = Math.max(...r);
+    const lab = per === "y" ? D[i0 + k].slice(0, 4) : `${D[i0 + k].slice(0, 4)}.${D[i0 + k].slice(5, 7)}`;
+    return `<tr><td>${lab}</td>${r.map((x) => `<td class="${x < 0 ? "neg" : ""}${x === best ? " w" : ""}">${pct(x)}</td>`).join("")}</tr>`;
+  });
+  if (per === "m") rows = rows.reverse();
+  $("yt").innerHTML = `<thead><tr><th>${per === "y" ? "연도" : "월"}</th><th>우리 전략</th>${old ? "<th>대피 없이</th>" : ""}<th>TQQQ 보유</th><th>QQQ 보유</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("h-ret").textContent = per === "y" ? "연도별 수익률" : "월별 수익률";
+  $("per-note").textContent = per === "y" ? "굵은 글씨는 그해 가장 나은 쪽이에요. 첫해와 마지막 해는 고른 기간만큼만 계산해요." : `굵은 글씨는 그달 가장 나은 쪽이에요. 최근 달이 위에 있어요(${ends.length}개월).`;
+  $("yt").parentElement.scrollTop = 0;
+}
+
+function table() {
+  const { st } = cur, rows = st.log.filter((r) => r.k && (flt === "all" || r.k === flt || flt === "qqq" && (r.k === "qbuy" || r.k === "psq")));
+  $("nlog").textContent = `${st.log.filter((r) => r.k).length}건`;
+  $("lt").innerHTML = `<thead><tr><th>날짜</th><th>구분</th><th>이유</th><th>TQQQ 시가</th><th>그날 평가액</th></tr></thead><tbody>` +
+    rows.slice().reverse().map((r) => { const K = KIND[r.k]; return `<tr data-i="${r.i}" class="${sel === r.i ? "on" : ""}"><td>${D[r.i]}</td><td><span class="tag" style="color:var(${K[2]})">${K[1]} ${K[0]}</span></td><td>${esc(r.what)}</td><td>${usd(P.to[r.i])}</td><td>${won(r.v)}원</td></tr>`; }).join("") + "</tbody>";
+}
+
+// ---------- 그래프 (두 그래프가 같은 x축: 거래일 순서) ----------
+const px = $("px"), val = $("val"), tip1 = $("tip1"), tip2 = $("tip2");
+let G = null;
+function frame(svg) { const W = svg.clientWidth, H = svg.clientHeight; return { W, H, m: { l: 58, r: W < 520 ? 14 : 70, t: 14, b: 26 } }; }
+function logTicks(lo, hi) { let t = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const f of [1, 2, 5]) { const x = f * 10 ** e; if (x >= lo && x <= hi) t.push(x); } if (t.length > 9) t = t.filter((x) => String(x)[0] === "1"); if (t.length < 2) t = [lo, hi]; return t; }
+function linTicks(hi) { const s0 = hi / 5, p = 10 ** Math.floor(Math.log10(s0)), s = [1, 2, 5, 10].map((f) => f * p).find((x) => x >= s0); const t = []; for (let x = 0; x <= hi; x += s) t.push(x); return t; }
+function xAxis(F, n, X, H) {
+  const { i0 } = cur, y0 = +D[i0].slice(0, 4), y1 = +D[i0 + n - 1].slice(0, 4), span = y1 - y0 + 1, maxT = Math.max(2, Math.floor((F.W - F.m.l - F.m.r) / 64));
+  let g = "";
+  const tick = (x, t) => `<line x1="${x}" x2="${x}" y1="${H - F.m.b}" y2="${H - F.m.b + 4}" stroke="var(--mut)"/><text x="${x}" y="${H - 7}" text-anchor="middle">${t}</text>`;
+  if (span <= 2) {
+    const months = Math.max(1, Math.round(n / 21)), step = [1, 2, 3, 6].find((s) => months / s <= maxT) || 6;
+    for (let k = 1; k < n; k++) { const d = D[i0 + k]; if (d.slice(0, 7) !== D[i0 + k - 1].slice(0, 7)) { const mo = +d.slice(5, 7); if ((mo - 1) % step) continue; g += tick(X(k), mo === 1 ? d.slice(0, 4) : mo + "월"); } }
+    return g;
+  }
+  const ys = [1, 2, 5, 10].find((s) => span / s <= maxT) || 10;
+  for (let k = 1; k < n; k++) { const d = D[i0 + k]; if (d.slice(0, 4) !== D[i0 + k - 1].slice(0, 4) && +d.slice(0, 4) % ys === 0) g += tick(X(k), d.slice(0, 4)); }
+  return g;
+}
+const tri = (x, y, up, c, big) => { const s = big ? 1.6 : 1; return up ? `<path d="M${x},${y + 3} l${6 * s},${11 * s} l${-12 * s},0Z" fill="var(${c})" stroke="var(--bg)" stroke-width="1"/>` : `<path d="M${x},${y - 3} l${6 * s},${-11 * s} l${-12 * s},0Z" fill="var(${c})" stroke="var(--bg)" stroke-width="1"/>`; };
+function line(n, X, Y, a, W) { const step = Math.max(1, Math.floor(n / (W * 1.5))); let s = ""; for (let k = 0; k < n; k += step) s += `${X(k).toFixed(1)},${Y(a(k)).toFixed(1)} `; return s + `${X(n - 1).toFixed(1)},${Y(a(n - 1)).toFixed(1)}`; }
+
+function draw() {
+  if (!cur || !px.clientWidth) return;
+  const { i0, i1, st, old, ht, hq } = cur, n = i1 - i0;
+  // 1) 가격 + 화살표
+  let F = frame(px), { W, H, m } = F; const stripH = 10, ph = H - m.b - stripH - 6;
+  const X = (k) => m.l + (W - m.l - m.r) * (n > 1 ? k / (n - 1) : 0);
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < n; k++) { const i = i0 + k; for (const x of [P.tc[i], P.to[i], S.M200[i]]) if (x > 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+  lo /= 1.12; hi *= 1.12;
+  const Y = (x) => m.t + (ph - m.t) * (1 - Math.log(x / lo) / Math.log(hi / lo));
+  let g = "";
+  if (D[i0] < P.real) { const kr = Math.min(n - 1, lb(P.real) - i0); g += `<defs><pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--line)" stroke-width="3"/></pattern></defs><rect x="${m.l}" y="${m.t}" width="${X(kr) - m.l}" height="${ph - m.t}" fill="url(#hat)"/>`; if (X(kr) - m.l > 100) g += `<text x="${m.l + 6}" y="${m.t + 13}">추정 TQQQ 구간</text>`; }
+  for (const x of logTicks(lo, hi)) { const y = Y(x); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${usd(x)}</text>`; }
+  g += xAxis(F, n, X, H);
+  if (sel != null) { const x = X(sel - i0); g += `<line x1="${x}" x2="${x}" y1="${m.t}" y2="${ph}" stroke="var(--s3)" stroke-width="2" opacity=".45"/>`; }
+  g += `<polyline points="${line(n, X, Y, (k) => S.M200[i0 + k] || P.tc[i0 + k], W)}" fill="none" stroke="var(--ma)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  g += `<polyline points="${line(n, X, Y, (k) => P.tc[i0 + k], W)}" fill="none" stroke="var(--s1)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  let k0 = 0; const sy = ph + 4;
+  for (let k = 1; k <= n; k++) if (k === n || st.hold[k] !== st.hold[k0]) { g += `<rect x="${X(k0)}" y="${sy}" width="${Math.max(1, X(Math.min(k, n - 1)) - X(k0))}" height="${stripH}" fill="var(${HOLD[st.hold[k0]][1]})" opacity=".75"/>`; k0 = k; }
+  for (const r of st.log) if (r.k && r.i !== sel) g += tri(X(r.i - i0), Y(P.to[r.i]), r.k === "buy" || r.k === "qbuy", KIND[r.k][2], false);
+  const sr = st.log.find((r) => r.i === sel && r.k); if (sr) g += tri(X(sr.i - i0), Y(P.to[sr.i]), sr.k === "buy" || sr.k === "qbuy", KIND[sr.k][2], true);
+  g += `<g class="hov"></g>`;
+  px.setAttribute("viewBox", `0 0 ${W} ${H}`); px.innerHTML = g;
+  const g1 = { X, Y, m, H: ph, W };
+
+  // 2) 평가액
+  F = frame(val); ({ W, H, m } = F);
+  const X2 = (k) => m.l + (W - m.l - m.r) * (n > 1 ? k / (n - 1) : 0);
+  const ser = [{ c: "--s1", nm: "우리 전략", a: st.vals, w: 2.4 }, ...(old ? [{ c: "--ma", nm: "대피 없이", a: old.vals, w: 1.6, dash: "5 4" }] : []), { c: "--s2", nm: "TQQQ 보유", a: ht.vals, w: 1.8 }, { c: "--s3", nm: "QQQ 보유", a: hq.vals, w: 1.8 }];
+  lo = Infinity; hi = -Infinity; for (const s of ser) for (const x of s.a) if (x > 0) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  if (!logScale) lo = 0; if (hi <= lo) hi = lo * 1.1 + 1;
+  const Y2 = logScale ? (x) => m.t + (H - m.b - m.t) * (1 - Math.log(Math.max(x, lo) / lo) / Math.log(hi / lo)) : (x) => m.t + (H - m.b - m.t) * (1 - x / hi);
+  g = "";
+  for (const x of logScale ? logTicks(lo, hi) : linTicks(hi)) { const y = Y2(x); g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${won(x)}</text>`; }
+  g += xAxis(F, n, X2, H) + `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--mut)"/>`;
+  if (sel != null) { const x = X2(sel - i0); g += `<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="var(--s3)" stroke-width="2" opacity=".45"/>`; }
+  for (const s of ser.slice().reverse()) g += `<polyline points="${line(n, X2, Y2, (k) => s.a[k], W)}" fill="none" stroke="var(${s.c})" stroke-width="${s.w}" stroke-linejoin="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ""}/>`;
+  if (m.r > 40) { const labs = ser.map((s) => ({ s, y: Y2(s.a[n - 1]) })).sort((p, q) => p.y - q.y); for (let j = 1; j < labs.length; j++) labs[j].y = Math.max(labs[j].y, labs[j - 1].y + 15);
+    for (const L of labs) g += `<text x="${W - m.r + 6}" y="${L.y + 4}" style="fill:var(${L.s.c});font-weight:600">${won(L.s.a[n - 1])}</text>`; }
+  g += `<g class="hov"></g>`;
+  val.setAttribute("viewBox", `0 0 ${W} ${H}`); val.innerHTML = g;
+  G = { n, g1, g2: { X: X2, Y: Y2, m, H: H - m.b, W }, ser, byI: new Map(st.log.filter((r) => r.k).map((r) => [r.i, r])) };
+}
+
+function hover(ev) {
+  if (!G) return;
+  const svg = ev.currentTarget, r = svg.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+  const g = svg === px ? G.g1 : G.g2, n = G.n, pxPerDay = (g.W - g.m.l - g.m.r) / Math.max(1, n - 1);
+  let k = Math.max(0, Math.min(n - 1, Math.round((cx - g.m.l) / pxPerDay)));
+  const snap = Math.max(1, Math.round(6 / pxPerDay)); // 화살표 6px 안이면 그 매매일로 붙음
+  for (let d = 0; d <= snap; d++) { if (G.byI.has(cur.i0 + k + d)) { k += d; break; } if (G.byI.has(cur.i0 + k - d)) { k -= d; break; } }
+  k = Math.max(0, Math.min(n - 1, k));
+  const i = cur.i0 + k, tr = G.byI.get(i);
+  for (const [s, gg] of [[px, G.g1], [val, G.g2]]) { const x = gg.X(k); s.querySelector(".hov").innerHTML = `<line x1="${x}" x2="${x}" y1="${gg.m.t}" y2="${gg.H}" stroke="var(--mut)" stroke-dasharray="3 3"/>` +
+    (s === val ? G.ser.map((q) => `<circle cx="${x}" cy="${G.g2.Y(q.a[k])}" r="4" fill="var(${q.c})" stroke="var(--bg)" stroke-width="2"/>`).join("") : `<circle cx="${x}" cy="${G.g1.Y(P.tc[i])}" r="4" fill="var(--s1)" stroke="var(--bg)" stroke-width="2"/>`); }
+  const h = HOLD[cur.st.hold[k]];
+  const tp = svg === px ? tip1 : tip2; (svg === px ? tip2 : tip1).style.display = "none";
+  tp.innerHTML = `<b>${D[i]}</b>` + (svg === px
+    ? `<div><span>TQQQ 종가</span><span>${usd(P.tc[i])}</span></div><div><span>200일선</span><span>${S.M200[i] ? usd(S.M200[i]) : "-"}</span></div><div><span>들고 있는 것</span><span style="color:var(${h[1]});font-weight:700">${h[0]}</span></div>`
+    : G.ser.map((q) => `<div><span><i style="background:var(${q.c})"></i>${q.nm}</span><span>${won(q.a[k])}원</span></div>`).join(""))
+    + (tr ? `<p style="color:var(${KIND[tr.k][2]})">${KIND[tr.k][1]} ${esc(tr.what)}<br><span style="color:var(--mut);font-weight:400">시가 ${usd(P.to[i])}에 매매</span></p>` : "");
+  tp.style.display = "block"; const tw = tp.offsetWidth, x = g.X(k);
+  tp.style.left = Math.max(0, x + 14 + tw > r.width ? x - 14 - tw : x + 14) + "px"; tp.style.top = g.m.t + 6 + "px";
+}
+function out() { for (const t of [tip1, tip2]) t.style.display = "none"; for (const s of [px, val]) { const h = s.querySelector(".hov"); if (h) h.innerHTML = ""; } }
+for (const s of [px, val]) { s.addEventListener("pointermove", hover); s.addEventListener("pointerleave", out); s.addEventListener("touchmove", hover, { passive: true }); }
+
+$("f").addEventListener("input", run); $("f").addEventListener("change", run);
+$("f").addEventListener("submit", (e) => e.preventDefault());
+$("presets").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setVals({ sy: presets[b.dataset.k][1], sm: 1, ey: lastY, em: lastM }); run(); });
+$("flt").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; flt = b.dataset.f; for (const x of $("flt").children) x.setAttribute("aria-pressed", String(x === b)); table(); });
+$("per").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !cur) return; per = b.dataset.p; for (const x of $("per").children) x.setAttribute("aria-pressed", String(x === b)); retTable(); });
+$("lt").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-i]"); if (!tr) return; const i = +tr.dataset.i; sel = sel === i ? null : i; table(); draw(); if (sel != null) px.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); });
+const setScale = (lg) => { logScale = lg; $("bLog").setAttribute("aria-pressed", String(lg)); $("bLin").setAttribute("aria-pressed", String(!lg)); draw(); };
+$("bLog").addEventListener("click", () => setScale(true)); $("bLin").addEventListener("click", () => setScale(false));
+$("src").textContent = `자료: QQQ·TQQQ 일봉(야후 파이낸스), ${D[0]} ~ ${last}. ${P.real} 전 TQQQ는 QQQ 하루 등락 ×3에서 하루 비용 ${(P.drag * 100).toFixed(4)}%를 뺀 추정 가격(상장 뒤 실제 TQQQ와 같은 결과가 나오도록 맞춤). 계산은 이 페이지 안에서 바로 해요.`;
+const ro = new ResizeObserver(draw); ro.observe(px);
+run();
+}
+</script>
+</body>
+</html>

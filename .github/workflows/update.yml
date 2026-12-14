@@ -1,0 +1,23 @@
+name: update data
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # 한국 화~토 07:30 (미국장 마감 뒤)
+    - cron: "30 1 * * 2-6"    # 한국 화~토 10:30 (예비)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python update.py
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js
+          git diff --cached --quiet || (git commit -m "주가 갱신 $(date -u +%F)" && git push)
