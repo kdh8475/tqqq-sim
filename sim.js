@@ -24,7 +24,8 @@
   // inv={sym:"PSQ"|"QID"|"SQQQ", frac:1|0.5}면 대피 때 현금 중 frac만큼 인버스 ETF를 삼(나머지는 현금)
   // osq=n(>0)이면 인버스 대피 중 TQQQ RSI가 30 아래로 꺾일 때 인버스를 팔고 전부 QQQ, n일 동안은 다시 대피하지 않음
   // nsh=값이면 TQQQ RSI(전날)가 그 값 아래일 때는 인버스로 대피하지 않고 QQQ를 들고 있음
-  function strategy(i0, i1, cap, useFx, qc50, inv, osq, nsh) {
+  // xc=값이면 200일선 아래에서 QQQ가 50일선 아래인데 대피가 막혀 QQQ를 들고 있을 때, TQQQ 9일 이격도가 그 값 이상이면 QQQ 팔고 현금
+  function strategy(i0, i1, cap, useFx, qc50, inv, osq, nsh, xc) {
     const F = useFx ? FX : ONE, IV = inv ? P.inv[inv.sym] : null, PO = IV ? IV.o : ONE, PC = IV ? IV.c : ONE;
     const shName = !IV ? "현금" : inv.frac >= 1 ? `전부 ${inv.sym}` : `${inv.sym} ${Math.round(inv.frac * 100)}% + 현금 ${Math.round(100 - inv.frac * 100)}%`;
     let cash = cap, t = 0, q = 0, cnt = 0, above = null, tcost = 0, blocked = false, dsold = false, xsold = false, trades = 0, qc = false, p = 0, oshold = 0;
@@ -65,6 +66,8 @@
         sellP(); buy("Q", cash); qc = false; oshold = osq; what = `대피 중 RSI 과매도 → ${inv.sym} 팔고 전부 QQQ (${osq}거래일 유지)`;
       } else if (qc50 && !above && q && sig && oshold === 0) {
         sellQ(); what = IV ? `QQQ 50일선 아래 → QQQ 팔고 ${shelter()}` : (shelter(), "QQQ 50일선 아래 → QQQ 전량 매도, 현금");
+      } else if (xc && qc50 && !above && q && QS[i - 1] && M9[i - 1] != null && TC[i - 1] / M9[i - 1] * 100 >= xc) {
+        sellQ(); qc = true; oshold = 0; what = `대피 중 반등 과열(9일 이격도 ${Math.round(TC[i - 1] / M9[i - 1] * 100)}) → QQQ 전량 매도, 현금`;
       } else if (qc50 && qc && !above && !t && QB[i - 1]) {
         const hadP = p > 0; sellP(); buy("Q", cash); qc = false; what = hadP ? `QQQ 50일선 위 → ${inv.sym} 팔고 전부 QQQ` : "QQQ 50일선 위 → 현금으로 전부 QQQ";
       }
