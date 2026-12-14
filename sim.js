@@ -62,8 +62,8 @@
         sellT(); cnt = 0; blocked = true; what = toQ("손절: TQQQ 평단 -40%") + " (200일선 위로 갈 때까지 과매도 매수 멈춤)";
       } else if (disp >= R.dLv && t) {
         sellT(); cnt = 0; dsold = true; dsi = 0; buyC(); what = `200일 이격도 ${Math.round(disp)} → TQQQ 전량 매도, ` + (c2 ? `전부 ${c2s}` : "현금");
-      } else if (dsold && above && (disp <= db.lv || (db.rsi && RSI[i - 2] != null && RSI[i - 2] >= db.rsi && db.rsi > RSI[i - 1]) || (db.days && dsi >= db.days))) {
-        sellC(); sellQ(); buy("T", cash); cnt = 2; dsold = false; what = disp <= db.lv ? `200일 이격도 ${Math.round(disp)}로 식음 → 전부 TQQQ` : db.days && dsi >= db.days ? `이격도 매도 뒤 ${db.days}거래일 → 전부 TQQQ` : `이격도 매도 뒤 RSI ${db.rsi} 아래로 → 전부 TQQQ`;
+      } else if (dsold && above && (disp <= db.lv || (db.rsi && RSI[i - 2] != null && RSI[i - 2] >= db.rsi && db.rsi > RSI[i - 1]) || (db.days && dsi >= db.days) || (db.lv2 && dsi >= db.d2 && disp <= db.lv2))) {
+        sellC(); sellQ(); buy("T", cash); cnt = 2; dsold = false; what = disp <= db.lv ? `200일 이격도 ${Math.round(disp)}로 식음 → 전부 TQQQ` : db.lv2 && dsi >= db.d2 && disp <= db.lv2 ? `이격도 매도 뒤 ${db.d2}거래일 지나 기준 ${db.lv2}로 완화, 200일 이격도 ${Math.round(disp)} → 전부 TQQQ` : db.days && dsi >= db.days ? `이격도 매도 뒤 ${db.days}거래일 → 전부 TQQQ` : `이격도 매도 뒤 RSI ${db.rsi} 아래로 → 전부 TQQQ`;
       } else if (above && t && XS[i - 1]) {
         sellT(); cnt = 0; xsold = true; buyC(); what = "단기 과열(9일 이격도 108 & 200일 이격도 130) → TQQQ 전량 매도, " + (c2 ? `전부 ${c2s}` : "현금");
       } else if (xsold && above && !dsold && XB[i - 1]) {
