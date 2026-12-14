@@ -25,16 +25,23 @@
   // osq=n(>0)이면 인버스 대피 중 TQQQ RSI가 30 아래로 꺾일 때 인버스를 팔고 전부 QQQ, n일 동안은 다시 대피하지 않음
   // nsh=값이면 TQQQ RSI(전날)가 그 값 아래일 때는 인버스로 대피하지 않고 QQQ를 들고 있음
   // xc=값이면 200일선 아래에서 QQQ가 50일선 아래인데 대피가 막혀 QQQ를 들고 있을 때, TQQQ 9일 이격도가 그 값 이상이면 QQQ 팔고 현금
-  function strategy(i0, i1, cap, useFx, qc50, inv, osq, nsh, xc) {
+  // cs: 200일선 위 현금 구간(이격도 146·단기 과열 매도 뒤)에 들 것. "C" 현금, "PSQ"/"SQQQ" 전부, "M20" QQQ 20일선 위면 SQQQ·아래면 PSQ(매일 갈아탐)
+  const QM20 = sma(QC, 20);
+  // db: 이격도 146 매도 뒤 다시 사는 조건 {lv: 이격도 이하, rsi: RSI가 이 값 아래로 내려가면, days: 이 거래일이 지나면} (v6 = {lv:110})
+  function strategy(i0, i1, cap, useFx, qc50, inv, osq, nsh, xc, cs, db) {
+    db = db || { lv: R.dBack };
     const F = useFx ? FX : ONE, IV = inv ? P.inv[inv.sym] : null, PO = IV ? IV.o : ONE, PC = IV ? IV.c : ONE;
     const shName = !IV ? "현금" : inv.frac >= 1 ? `전부 ${inv.sym}` : `${inv.sym} ${Math.round(inv.frac * 100)}% + 현금 ${Math.round(100 - inv.frac * 100)}%`;
-    let cash = cap, t = 0, q = 0, cnt = 0, above = null, tcost = 0, blocked = false, dsold = false, xsold = false, trades = 0, qc = false, p = 0, oshold = 0;
+    let cash = cap, t = 0, q = 0, cnt = 0, above = null, tcost = 0, blocked = false, dsold = false, xsold = false, trades = 0, qc = false, p = 0, oshold = 0, c2 = 0, c2s = null, dsi = 0;
     const vals = [], log = [], hold = [];
     for (let i = i0; i < i1; i++) {
       const to = TO[i] * F[i], qo = QO[i] * F[i], po = PO[i] * F[i], pc = TC[i - 1], pm = M200[i - 1], disp = pc / pm * 100;
       const os = RSI[i - 2] != null && RSI[i - 2] >= 30 && 30 > RSI[i - 1];
       const sellT = () => { if (t) { cash += t * to * (1 - FEE); t = 0; tcost = 0; trades++; } };
       const sellQ = (amt) => { if (q) { const n = amt == null ? q : Math.min(q, amt / qo); cash += n * qo * (1 - FEE); q -= n; if (q * qo < cash * 1e-9) q = 0; trades++; } }; // 계산 오차로 남는 아주 작은 QQQ는 0으로
+      const csSym = () => cs === "M20" ? (QC[i - 1] < QM20[i - 1] ? "PSQ" : "SQQQ") : cs;
+      const sellC = () => { if (c2) { cash += c2 * P.inv[c2s].o[i] * F[i] * (1 - FEE); c2 = 0; c2s = null; trades++; } };
+      const buyC = () => { if (cs && cs !== "C" && cash > 0) { c2s = csSym(); c2 += cash * (1 - FEE) / (P.inv[c2s].o[i] * F[i]); cash = 0; trades++; } };
       const sellP = () => { if (p) { cash += p * po * (1 - FEE); p = 0; trades++; } };
       const buy = (k, amt) => { amt = Math.min(amt, cash); if (amt > 0) { const n = amt * (1 - FEE) / (k === "T" ? to : k === "P" ? po : qo); if (k === "T") { t += n; tcost += n * TO[i]; } else if (k === "P") p += n; else q += n; cash -= amt; trades++; } };
       const shelter = () => { qc = true; if (IV) buy("P", cash * inv.frac); return shName; };
@@ -42,25 +49,27 @@
       const toQ = (why) => { if (sig) { return why + " → " + shelter() + " (QQQ가 50일선 아래)"; } buy("Q", cash); qc = false; return why + " → 전부 QQQ" + (qc50 && QS[i - 1] && IV ? ` (RSI ${nsh} 아래라 대피 안 함)` : ""); };
       let what = null;
       if (oshold > 0) oshold--;
+      dsi++;
+      if (c2 && cs === "M20" && csSym() !== c2s) { const from = c2s; sellC(); buyC(); log.push({ i, what: `현금 구간: QQQ 20일선 ${c2s === "SQQQ" ? "위" : "아래"} → ${from} 팔고 전부 ${c2s}`, v: null }); }
       if (above === null) {
         above = pc > pm;
         if (!above) what = toQ("시작: 200일선 아래"); else what = "시작: 200일선 위 → 현금으로 RSI 과매도 신호 대기";
       } else if (above && pc < pm * (1 - R.band / 100)) {
-        above = false; dsold = false; xsold = false; sellT(); cnt = 0; what = toQ("200일선 -1% 아래");
+        sellC(); above = false; dsold = false; xsold = false; sellT(); cnt = 0; what = toQ("200일선 -1% 아래");
       } else if (!above && pc > pm * (1 + R.band / 100)) {
         above = true; blocked = false; dsold = false; xsold = false; qc = false; sellQ(); sellP(); buy("T", cash); cnt = 2; what = "200일선 +1% 위 → 전부 TQQQ";
       } else if (!above && t && pc <= tcost / t * (1 - R.stop / 100)) {
         sellT(); cnt = 0; blocked = true; what = toQ("손절: TQQQ 평단 -40%") + " (200일선 위로 갈 때까지 과매도 매수 멈춤)";
       } else if (disp >= R.dLv && t) {
-        sellT(); cnt = 0; dsold = true; what = `200일 이격도 ${Math.round(disp)} → TQQQ 전량 매도, 현금`;
-      } else if (dsold && above && disp <= R.dBack) {
-        sellQ(); buy("T", cash); cnt = 2; dsold = false; what = `200일 이격도 ${Math.round(disp)}로 식음 → 전부 TQQQ`;
+        sellT(); cnt = 0; dsold = true; dsi = 0; buyC(); what = `200일 이격도 ${Math.round(disp)} → TQQQ 전량 매도, ` + (c2 ? `전부 ${c2s}` : "현금");
+      } else if (dsold && above && (disp <= db.lv || (db.rsi && RSI[i - 2] != null && RSI[i - 2] >= db.rsi && db.rsi > RSI[i - 1]) || (db.days && dsi >= db.days))) {
+        sellC(); sellQ(); buy("T", cash); cnt = 2; dsold = false; what = disp <= db.lv ? `200일 이격도 ${Math.round(disp)}로 식음 → 전부 TQQQ` : db.days && dsi >= db.days ? `이격도 매도 뒤 ${db.days}거래일 → 전부 TQQQ` : `이격도 매도 뒤 RSI ${db.rsi} 아래로 → 전부 TQQQ`;
       } else if (above && t && XS[i - 1]) {
-        sellT(); cnt = 0; xsold = true; what = "단기 과열(9일 이격도 108 & 200일 이격도 130) → TQQQ 전량 매도, 현금";
+        sellT(); cnt = 0; xsold = true; buyC(); what = "단기 과열(9일 이격도 108 & 200일 이격도 130) → TQQQ 전량 매도, " + (c2 ? `전부 ${c2s}` : "현금");
       } else if (xsold && above && !dsold && XB[i - 1]) {
-        sellQ(); buy("T", cash); cnt = 2; xsold = false; what = "단기 과열 식음(종가 ≤ 9일 평균) → 전부 TQQQ";
+        sellC(); sellQ(); buy("T", cash); cnt = 2; xsold = false; what = "단기 과열 식음(종가 ≤ 9일 평균) → 전부 TQQQ";
       } else if (os && cnt < 2 && !blocked && !(disp >= R.dLv) && (above || pc <= pm * (1 - R.minDisc / 100))) {
-        sellP(); const amt = cash + q * qo; if (amt > cash) sellQ(amt - cash);
+        sellC(); sellP(); const amt = cash + q * qo; if (amt > cash) sellQ(amt - cash);
         dsold = false; xsold = false; qc = false; buy("T", Math.min(amt, cash)); cnt = 2; what = "RSI 과매도 → 가진 것 전부 TQQQ";
       } else if (osq && os && !above && p) {
         sellP(); buy("Q", cash); qc = false; oshold = osq; what = `대피 중 RSI 과매도 → ${inv.sym} 팔고 전부 QQQ (${osq}거래일 유지)`;
@@ -71,8 +80,8 @@
       } else if (qc50 && qc && !above && !t && QB[i - 1]) {
         const hadP = p > 0; sellP(); buy("Q", cash); qc = false; what = hadP ? `QQQ 50일선 위 → ${inv.sym} 팔고 전부 QQQ` : "QQQ 50일선 위 → 현금으로 전부 QQQ";
       }
-      const v = cash + (t * TC[i] + q * QC[i] + p * PC[i]) * F[i];
-      vals.push(v); hold.push(t ? "T" : q ? "Q" : p ? "P" : "C");
+      const v = cash + (t * TC[i] + q * QC[i] + p * PC[i] + (c2 ? c2 * P.inv[c2s].c[i] : 0)) * F[i];
+      vals.push(v); hold.push(t ? "T" : q ? "Q" : p || c2 ? "P" : "C");
       if (what) log.push({ i, what, v });
     }
     return { vals, log, trades, hold };

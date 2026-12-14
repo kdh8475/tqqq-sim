@@ -92,6 +92,8 @@ footer{margin:28px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);colo
    <label>대피할 때<select id="shel"><option value="C">현금</option><option value="PSQ:1">PSQ 100% (반대 1배)</option><option value="PSQ:0.5">PSQ 50% + 현금 50%</option><option value="QID:1">QID 100% (반대 2배)</option><option value="QID:0.5">QID 50% + 현금 50%</option><option value="SQQQ:1">SQQQ 100% (반대 3배)</option><option value="SQQQ:0.5">SQQQ 50% + 현금 50%</option></select></label>
    <span class="chk"><input type="checkbox" id="osOn" checked><label for="osOn" style="display:inline;font-size:15px">과매도 탈출 (인버스 중 RSI 30 아래로 → QQQ 10일)</label></span>
    <span class="chk"><input type="checkbox" id="xcOn" checked><label for="xcOn" style="display:inline;font-size:15px">반등 과열 현금화 (9일 이격도 110)</label></span>
+   <label>200일선 위 현금 구간<select id="cs"><option value="SQQQ">전부 SQQQ (v7)</option><option value="C">현금 (v6까지)</option><option value="PSQ">전부 PSQ</option><option value="M20">QQQ 20일선 위 SQQQ · 아래 PSQ</option></select></label>
+   <label>이격도 146 뒤 다시 사기<select id="dbk"><option value="121">이격도 121 이하 (v7)</option><option value="110">이격도 110 이하 (v6까지)</option><option value="115">이격도 115 이하</option><option value="120">이격도 120 이하</option><option value="125">이격도 125 이하</option><option value="r40">110 또는 RSI 40 하향</option><option value="d40">110 또는 40거래일 지나면</option></select></label>
    <label>대피 막는 RSI<select id="nsr"><option value="33">RSI 33 아래면 QQQ (알람과 같음)</option><option value="30">RSI 30 아래면 QQQ</option><option value="0">없음</option></select></label>
    <span class="chk"><input type="checkbox" id="fxOn" checked><label for="fxOn" style="display:inline;font-size:15px">원/달러 환율 반영</label></span>
   </form>
@@ -152,12 +154,14 @@ footer{margin:28px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);colo
    <li><b>200일선</b> TQQQ 종가가 200일 평균 -1% 아래면 전부 QQQ, +1% 위로 올라서면 전부 TQQQ.</li>
    <li><b>과매도 매수</b> RSI(14)가 30 아래로 내려가는 날 가진 것 전부 TQQQ. 200일선 아래에서는 TQQQ가 200일선보다 25% 넘게 낮을 때만.</li>
    <li><b>손절</b> 200일선 아래에서 산 TQQQ가 평단 -40%면 전부 QQQ, 200일선 위로 갈 때까지 과매도 매수 멈춤.</li>
-   <li><b>200일 이격도 146</b> 종가 ÷ 200일 평균 × 100 ≥ 146이면 TQQQ 전량 매도 후 현금, 110 이하로 식으면 다시 전부 TQQQ.</li>
-   <li><b>단기 과열</b> 9일 이격도 ≥ 108이면서 200일 이격도 ≥ 130이면 TQQQ 전량 매도 후 현금, 종가가 9일 평균 아래로 오면 다시 전부 TQQQ.</li>
+   <li><b>200일 이격도 146</b> 종가 ÷ 200일 평균 × 100 ≥ 146이면 TQQQ 전량 매도 후 전부 SQQQ, 121 이하로 식으면 SQQQ 팔고 다시 전부 TQQQ.</li>
+   <li><b>단기 과열</b> 9일 이격도 ≥ 108이면서 200일 이격도 ≥ 130이면 TQQQ 전량 매도 후 전부 SQQQ, 종가가 9일 평균 아래로 오면 SQQQ 팔고 다시 전부 TQQQ.</li>
    <li><b>하락장 대피 (켜기·끄기)</b> 200일선 아래에서 QQQ로 가야 할 때, QQQ 종가가 50일 평균 아래면 QQQ 대신 현금(또는 고른 인버스 ETF, 절반이면 나머지는 현금)으로 기다리고, 50일 평균 위로 올라오면 다시 QQQ. 들고 있던 QQQ도 50일 평균 아래로 내려가면 팔고 대피. 인버스는 상장 전(PSQ 2006-06, QID 2006-07, SQQQ 2010-02) QQQ 하루 등락 ×(-1·-2·-3)로 만든 추정 가격이에요.</li>
    <li><b>과매도 탈출 (켜기·끄기)</b> 인버스로 대피해 있을 때 TQQQ RSI(14)가 30 아래로 내려가면 인버스를 팔고 전부 QQQ. 그 뒤 10거래일 동안은 QQQ가 50일 평균 아래여도 다시 대피하지 않아요(10일이 지나면 원래 대피 규칙대로).</li>
    <li><b>대피 막는 RSI (고르기)</b> 인버스로 대피해야 하는 날이라도 TQQQ RSI(14)가 고른 값(30 또는 33) 아래면 대피하지 않고 QQQ를 들고 있어요. 이미 과하게 떨어진 뒤에 하락에 거는 것을 피하려는 규칙이에요. 기존은 이 규칙이 없어요.</li>
    <li><b>반등 과열 현금화 (켜기·끄기)</b> 200일선 아래에서 QQQ가 50일 평균 아래인데도 대피가 막혀 QQQ를 들고 있을 때(과매도 탈출 10일 유지 중, RSI 기준 아래), TQQQ 9일 이격도가 110 이상이면 QQQ를 팔고 현금으로 기다려요. QQQ가 50일 평균 위로 오면 다시 QQQ, RSI 과매도면 TQQQ, 200일선 +1% 위면 TQQQ.</li>
+   <li><b>200일선 위 현금 구간 (고르기)</b> 200일 이격도 146이나 단기 과열로 TQQQ를 판 뒤 다시 살 때까지 v7은 전부 SQQQ를 들어요(v6까지는 현금). 비교용으로 PSQ, 'QQQ 20일선'(위면 SQQQ·아래면 PSQ, 바뀌면 갈아탐)도 고를 수 있어요. 그 사이 200일선 -1% 아래로 내려가면 SQQQ를 팔고 하락장 규칙대로 해요.</li>
+   <li><b>이격도 146 뒤 다시 사기 (고르기)</b> v7은 200일 이격도가 121 이하로 식으면 다시 TQQQ를 사요(v6까지는 110). 비교용으로 110·115·120·125, 110 또는 RSI 40 하향, 110 또는 40거래일도 고를 수 있어요.</li>
    <li><b>매매 방식</b> 모두 전날 종가로 판단하고 다음 거래일 시가에 매매, 수수료 0.1%.</li>
   </ul>
   <h2 id="h-ver" style="margin-top:28px">버전 기록</h2>
@@ -179,7 +183,7 @@ footer{margin:28px 0 0;padding:20px 0 32px;border-top:1px solid var(--line);colo
 const S = window.SIM, P = S.P, D = P.d, N = D.length;
 const $ = (id) => document.getElementById(id);
 const firstY = 2000, last = D[N - 1], lastY = +last.slice(0, 4), lastM = +last.slice(5, 7);
-const KEY = "tqqqFinalSim9";
+const KEY = "tqqqFinalSim12";
 let logScale = true, cur = null, sel = null, flt = "all";
 
 const won = (v) => { const a = Math.abs(v), s = v < 0 ? "-" : "", t = (x, d) => (+x.toFixed(d)).toLocaleString("ko-KR", { maximumFractionDigits: d });
@@ -207,15 +211,16 @@ $("flt").innerHTML = [["all", "전체"], ["buy", "▲ 매수"], ["cash", "▼ �
 
 // 전략 버전 기록: 규칙을 바꾸면 맨 위에 한 줄 추가하고, 알람(signal_alert.py)의 VER·VER_DATE도 같이 바꿈
 const VERSIONS = [
-  { v: "v6", date: "2026-12-15", what: "반등 과열 현금화: 대피가 막혀 QQQ를 들고 있을 때 TQQQ 9일 이격도 110 이상이면 현금", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: true } },
-  { v: "v5", date: "2026-12-15", what: "대피 막는 RSI 33: TQQQ RSI가 33 아래면 SQQQ 대신 QQQ", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: false } },
-  { v: "v4", date: "2026-12-15", what: "대피를 SQQQ 100%로 + 과매도 탈출(대피 중 RSI 30 하향이면 QQQ, 10거래일 유지)", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "0", xcOn: false } },
-  { v: "v3", date: "2026-12-14", what: "대피를 현금 대신 PSQ 100%로", cfg: { qcOn: true, shel: "PSQ:1", osOn: false, nsr: "0", xcOn: false } },
-  { v: "v2", date: "2026-12-12", what: "하락장 현금 대피: 200일선 아래에서 QQQ가 50일선 아래면 현금", cfg: { qcOn: true, shel: "C", osOn: false, nsr: "0", xcOn: false } },
-  { v: "v1", date: "2026-12-10", what: "기본: 200일선 ±1%, RSI 과매도 매수(200일선 아래는 -25%부터), 손절 -40%, 200일 이격도 146/110, 단기 과열(9일 108 & 200일 130)", cfg: { qcOn: false, shel: "SQQQ:1", osOn: false, nsr: "0", xcOn: false } },
+  { v: "v7", date: "2026-12-15", what: "이격도 146 매도 뒤 다시 사기를 110 → 121로, 이격도 146·단기 과열로 판 뒤 다시 살 때까지 현금 대신 전부 SQQQ", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: true, cs: "SQQQ", dbk: "121" } },
+  { v: "v6", date: "2026-12-15", what: "반등 과열 현금화: 대피가 막혀 QQQ를 들고 있을 때 TQQQ 9일 이격도 110 이상이면 현금", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: true, cs: "C", dbk: "110" } },
+  { v: "v5", date: "2026-12-15", what: "대피 막는 RSI 33: TQQQ RSI가 33 아래면 SQQQ 대신 QQQ", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: false, cs: "C", dbk: "110" } },
+  { v: "v4", date: "2026-12-15", what: "대피를 SQQQ 100%로 + 과매도 탈출(대피 중 RSI 30 하향이면 QQQ, 10거래일 유지)", cfg: { qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "0", xcOn: false, cs: "C", dbk: "110" } },
+  { v: "v3", date: "2026-12-14", what: "대피를 현금 대신 PSQ 100%로", cfg: { qcOn: true, shel: "PSQ:1", osOn: false, nsr: "0", xcOn: false, cs: "C", dbk: "110" } },
+  { v: "v2", date: "2026-12-12", what: "하락장 현금 대피: 200일선 아래에서 QQQ가 50일선 아래면 현금", cfg: { qcOn: true, shel: "C", osOn: false, nsr: "0", xcOn: false, cs: "C", dbk: "110" } },
+  { v: "v1", date: "2026-12-10", what: "기본: 200일선 ±1%, RSI 과매도 매수(200일선 아래는 -25%부터), 손절 -40%, 200일 이격도 146/110, 단기 과열(9일 108 & 200일 130)", cfg: { qcOn: false, shel: "SQQQ:1", osOn: false, nsr: "0", xcOn: false, cs: "C", dbk: "110" } },
 ];
 const CUR = VERSIONS[0];
-const norm = (c) => !c.qcOn ? "off" : c.shel === "C" ? "C" : [c.shel, c.osOn, c.nsr, c.xcOn].join("|");
+const norm = (c) => (c.dbk || "110") + "/" + (c.cs || "C") + "/" + (!c.qcOn ? "off" : c.shel === "C" ? "C" : [c.shel, c.osOn, c.nsr, c.xcOn].join("|"));
 const verOf = (v) => (VERSIONS.find((x) => norm(x.cfg) === norm(v)) || { v: "custom" }).v;
 $("ver").innerHTML = VERSIONS.map((x, k) => `<option value="${x.v}">${x.v} (${x.date})${k ? "" : " 최신·알람"}</option>`).join("") + `<option value="custom">직접 고름</option>`;
 $("ver").addEventListener("change", (e) => { const x = VERSIONS.find((y) => y.v === e.target.value); if (x) { setVals(x.cfg); run(); } e.stopPropagation(); });
@@ -223,8 +228,8 @@ $("h-rule").textContent = `지금 전략 ${CUR.v} (${CUR.date}) 규칙`;
 $("ver-note").textContent = `알람은 ${CUR.v}로 계산해요. 위 '전략 버전'에서 예전 버전을 고르면 그 버전 규칙으로 다시 계산해요.`;
 
 function setVals(o) { for (const k in o) { const el = $(k); if (!el) continue; el.type === "checkbox" ? el.checked = o[k] : el.value = o[k]; } }
-function getVals() { return { sy: +$("sy").value, sm: +$("sm").value, ey: +$("ey").value, em: +$("em").value, cap: +$("cap").value, fxOn: $("fxOn").checked, qcOn: $("qcOn").checked, shel: $("shel").value, osOn: $("osOn").checked, nsr: $("nsr").value, xcOn: $("xcOn").checked }; }
-setVals({ sy: 2015, sm: 1, ey: lastY, em: lastM, cap: 10000, fxOn: true, qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: true });
+function getVals() { return { sy: +$("sy").value, sm: +$("sm").value, ey: +$("ey").value, em: +$("em").value, cap: +$("cap").value, fxOn: $("fxOn").checked, qcOn: $("qcOn").checked, shel: $("shel").value, osOn: $("osOn").checked, nsr: $("nsr").value, xcOn: $("xcOn").checked, cs: $("cs").value, dbk: $("dbk").value }; }
+setVals({ sy: 2015, sm: 1, ey: lastY, em: lastM, cap: 10000, fxOn: true, qcOn: true, shel: "SQQQ:1", osOn: true, nsr: "33", xcOn: true, cs: "SQQQ", dbk: "121" });
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) setVals(s); } catch (e) {}
 if ($("shel").selectedIndex < 0) $("shel").value = "SQQQ:1"; // 예전에 저장된 값이 목록에 없으면 알람과 같은 SQQQ 100%
 
@@ -240,13 +245,13 @@ function run() {
   if (i1 - i0 < 2) { $("err").textContent = "기간이 너무 짧아요."; return; }
   const cap = v.cap * 1e4;
   const inv = v.qcOn && v.shel !== "C" ? { sym: v.shel.split(":")[0], frac: +v.shel.split(":")[1] } : null; HOLD.P[0] = inv ? inv.sym : "인버스";
-  const osq = inv && v.osOn ? 10 : 0, nsh = inv ? +v.nsr : 0, xc = inv && v.xcOn ? 110 : 0, st = S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh, xc), alts = inv ? ["0", "30", "33"].filter((x) => +x !== nsh).map((x) => [x, S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, +x, xc)]) : [], noXc = xc ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh) : null, noOs = osq ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv) : null, old = v.qcOn ? S.strategy(i0, i1, cap, v.fxOn, false) : null, cashSh = inv ? S.strategy(i0, i1, cap, v.fxOn, true, null) : null, ht = S.holdAll(i0, i1, cap, "TQQQ", v.fxOn), hq = S.holdAll(i0, i1, cap, "QQQ", v.fxOn);
+  const osq = inv && v.osOn ? 10 : 0, nsh = inv ? +v.nsr : 0, xc = inv && v.xcOn ? 110 : 0, cs = v.cs, dbOf = (k) => k === "r40" ? { lv: 110, rsi: 40 } : k === "d40" ? { lv: 110, days: 40 } : { lv: +k }, db = dbOf(v.dbk), st = S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh, xc, cs, db), alts = inv ? ["0", "30", "33"].filter((x) => +x !== nsh).map((x) => [x, S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, +x, xc, cs, db)]) : [], noXc = xc ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh, 0, cs, db) : null, noCs = cs !== "SQQQ" && cs !== "C" ? null : cs === "SQQQ" ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh, xc, "C", db) : null, noDb = v.dbk !== "121" ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv, osq, nsh, xc, cs, { lv: 110 }) : null, noOs = osq ? S.strategy(i0, i1, cap, v.fxOn, v.qcOn, inv) : null, old = v.qcOn ? S.strategy(i0, i1, cap, v.fxOn, false) : null, cashSh = inv ? S.strategy(i0, i1, cap, v.fxOn, true, null) : null, ht = S.holdAll(i0, i1, cap, "TQQQ", v.fxOn), hq = S.holdAll(i0, i1, cap, "QQQ", v.fxOn);
   for (const r of st.log) r.k = kindOf(r.what);
   $("ver").value = verOf(v);
-  const vres = VERSIONS.map((x) => { const c = x.cfg, iv = c.qcOn && c.shel !== "C" ? { sym: c.shel.split(":")[0], frac: +c.shel.split(":")[1] } : null; return S.strategy(i0, i1, cap, v.fxOn, c.qcOn, iv, iv && c.osOn ? 10 : 0, iv ? +c.nsr : 0, iv && c.xcOn ? 110 : 0).vals; });
+  const vres = VERSIONS.map((x) => { const c = x.cfg, iv = c.qcOn && c.shel !== "C" ? { sym: c.shel.split(":")[0], frac: +c.shel.split(":")[1] } : null; return S.strategy(i0, i1, cap, v.fxOn, c.qcOn, iv, iv && c.osOn ? 10 : 0, iv ? +c.nsr : 0, iv && c.xcOn ? 110 : 0, c.cs || "C", dbOf(c.dbk || "110")).vals; });
   $("vt").innerHTML = `<thead><tr><th>버전</th><th>바뀐 날</th><th>바뀐 것</th><th>이 기간 결과</th><th>최대 낙폭</th></tr></thead><tbody>${VERSIONS.map((x, k) => `<tr data-v="${x.v}" style="cursor:pointer${$("ver").value === x.v ? ";font-weight:700" : ""}"><td>${x.v}</td><td>${x.date}</td><td>${x.what}</td><td>${won(vres[k][vres[k].length - 1])}원</td><td>${pct(mdd(vres[k]), 1)}</td></tr>`).join("")}</tbody>`;
   $("vt-note").textContent = `위에서 고른 기간(${D[i0]} ~ ${D[i1 - 1]})과 자본금으로 각 버전을 계산했어요. 줄을 누르면 그 버전으로 바꿔요. 굵은 줄이 지금 보는 버전이에요.`;
-  cur = { v, i0, i1, cap, st, old, cashSh, noOs, noXc, alts, ht, hq }; sel = null;
+  cur = { v, i0, i1, cap, st, old, cashSh, noOs, noXc, noCs, noDb, alts, ht, hq }; sel = null;
   render();
 }
 
@@ -256,17 +261,17 @@ function stats(vals, cap, i0, i1) {
 }
 
 function render() {
-  const { v, i0, i1, cap, st, old, cashSh, noOs, noXc, alts, ht, hq } = cur;
+  const { v, i0, i1, cap, st, old, cashSh, noOs, noXc, noCs, noDb, alts, ht, hq } = cur;
   const no = noOs ? stats(noOs.vals, cap, i0, i1) : null;
   const o = old ? stats(old.vals, cap, i0, i1) : null, cs = cashSh ? stats(cashSh.vals, cap, i0, i1) : null;
-  const shName = !v.qcOn ? "" : v.shel === "C" ? " + 현금 대피" : ` + ${$("shel").selectedOptions[0].textContent.replace(/ \(.*\)/, "")} 대피` + (v.osOn ? " + 과매도 탈출" : "") + (v.qcOn && v.shel !== "C" && +v.nsr ? ` + RSI ${v.nsr}` : "") + (v.qcOn && v.shel !== "C" && v.xcOn ? " + 반등 과열" : "");
+  const shName = !v.qcOn ? "" : v.shel === "C" ? " + 현금 대피" : ` + ${$("shel").selectedOptions[0].textContent.replace(/ \(.*\)/, "")} 대피` + (v.osOn ? " + 과매도 탈출" : "") + (v.qcOn && v.shel !== "C" && +v.nsr ? ` + RSI ${v.nsr}` : "") + (v.qcOn && v.shel !== "C" && v.xcOn ? " + 반등 과열" : "") + (v.dbk !== "121" ? ` + 다시 사기 ${$("dbk").selectedOptions[0].textContent}` : "") + (v.cs !== "SQQQ" ? ` + 현금 구간 ${$("cs").selectedOptions[0].textContent}` : "");
   const a = stats(st.vals, cap, i0, i1), b = stats(ht.vals, cap, i0, i1), c = stats(hq.vals, cap, i0, i1);
   $("head").textContent = `${ym(D[i0])}부터 ${won(cap)}원, 우리 전략은 ${won(a.end)}원` + (o ? ` (대피 없이 ${won(o.end)}원)` : "");
   $("sub").textContent = `같은 기간 TQQQ 첫날 전부 매수는 ${won(b.end)}원, QQQ 첫날 전부 매수는 ${won(c.end)}원이에요. (${D[i0]} ~ ${D[i1 - 1]}, 환율 ${v.fxOn ? `반영 ${Math.round(P.fx[i0]).toLocaleString("ko-KR")}원 → ${Math.round(P.fx[i1 - 1]).toLocaleString("ko-KR")}원` : "미반영"})`;
   const f = (x) => (x == null ? "-" : pct(x, x < -0.995 ? 2 : 1));
   const card = (cv, name, big, rows) => `<article class="card" style="--c:var(${cv})"><h3><span class="sw"></span>${name}</h3><div class="big">${big}</div><dl>${rows.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl></article>`;
   $("cards").innerHTML =
-    card("--s1", "우리 최종 전략" + shName, won(a.end) + "원", [["수익률", f(a.tot)], ["연평균", f(a.cagr)], ["최대 낙폭", f(a.mdd)], ["매매 기록", `${st.log.filter((r) => r.k).length}건`], ...(noXc ? [(() => { const z = stats(noXc.vals, cap, i0, i1); return ["반등 과열 현금화 없이", `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; })()] : []), ...alts.map(([x, s]) => { const z = stats(s.vals, cap, i0, i1); return [x === "0" ? "대피 막는 RSI 없이(기존)" : `RSI ${x} 아래면 QQQ`, `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; }), ...(no ? [["과매도 탈출 없이", `${won(no.end)}원 (낙폭 ${f(no.mdd)})`]] : []), ...(cs ? [["현금으로 대피하면", `${won(cs.end)}원 (낙폭 ${f(cs.mdd)})`]] : []), ...(o ? [["대피 없이", `${won(o.end)}원 (낙폭 ${f(o.mdd)})`]] : []), ["지금 들고 있는 것", HOLD[st.hold[st.hold.length - 1]][0]]]) +
+    card("--s1", "우리 최종 전략" + shName, won(a.end) + "원", [["수익률", f(a.tot)], ["연평균", f(a.cagr)], ["최대 낙폭", f(a.mdd)], ["매매 기록", `${st.log.filter((r) => r.k).length}건`], ...(noDb ? [(() => { const z = stats(noDb.vals, cap, i0, i1); return ["다시 사기 이격도 110이면(v6까지)", `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; })()] : []), ...(noCs ? [(() => { const z = stats(noCs.vals, cap, i0, i1); return ["현금 구간을 현금으로(v6까지)", `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; })()] : []), ...(noXc ? [(() => { const z = stats(noXc.vals, cap, i0, i1); return ["반등 과열 현금화 없이", `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; })()] : []), ...alts.map(([x, s]) => { const z = stats(s.vals, cap, i0, i1); return [x === "0" ? "대피 막는 RSI 없이(기존)" : `RSI ${x} 아래면 QQQ`, `${won(z.end)}원 (낙폭 ${f(z.mdd)})`]; }), ...(no ? [["과매도 탈출 없이", `${won(no.end)}원 (낙폭 ${f(no.mdd)})`]] : []), ...(cs ? [["현금으로 대피하면", `${won(cs.end)}원 (낙폭 ${f(cs.mdd)})`]] : []), ...(o ? [["대피 없이", `${won(o.end)}원 (낙폭 ${f(o.mdd)})`]] : []), ["지금 들고 있는 것", HOLD[st.hold[st.hold.length - 1]][0]]]) +
     card("--s2", "TQQQ 첫날 전부 매수", won(b.end) + "원", [["수익률", f(b.tot)], ["연평균", f(b.cagr)], ["최대 낙폭", f(b.mdd)]]) +
     card("--s3", "QQQ 첫날 전부 매수", won(c.end) + "원", [["수익률", f(c.tot)], ["연평균", f(c.cagr)], ["최대 낙폭", f(c.mdd)]]);
 
