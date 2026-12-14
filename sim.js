@@ -23,7 +23,8 @@
   // useFx=true면 원/달러 환율(그날 값)로 원화 매매·평가. 손절 평단은 달러 기준(파이썬과 같음).
   // inv={sym:"PSQ"|"QID"|"SQQQ", frac:1|0.5}면 대피 때 현금 중 frac만큼 인버스 ETF를 삼(나머지는 현금)
   // osq=n(>0)이면 인버스 대피 중 TQQQ RSI가 30 아래로 꺾일 때 인버스를 팔고 전부 QQQ, n일 동안은 다시 대피하지 않음
-  function strategy(i0, i1, cap, useFx, qc50, inv, osq) {
+  // nsh=값이면 TQQQ RSI(전날)가 그 값 아래일 때는 인버스로 대피하지 않고 QQQ를 들고 있음
+  function strategy(i0, i1, cap, useFx, qc50, inv, osq, nsh) {
     const F = useFx ? FX : ONE, IV = inv ? P.inv[inv.sym] : null, PO = IV ? IV.o : ONE, PC = IV ? IV.c : ONE;
     const shName = !IV ? "현금" : inv.frac >= 1 ? `전부 ${inv.sym}` : `${inv.sym} ${Math.round(inv.frac * 100)}% + 현금 ${Math.round(100 - inv.frac * 100)}%`;
     let cash = cap, t = 0, q = 0, cnt = 0, above = null, tcost = 0, blocked = false, dsold = false, xsold = false, trades = 0, qc = false, p = 0, oshold = 0;
@@ -36,8 +37,8 @@
       const sellP = () => { if (p) { cash += p * po * (1 - FEE); p = 0; trades++; } };
       const buy = (k, amt) => { amt = Math.min(amt, cash); if (amt > 0) { const n = amt * (1 - FEE) / (k === "T" ? to : k === "P" ? po : qo); if (k === "T") { t += n; tcost += n * TO[i]; } else if (k === "P") p += n; else q += n; cash -= amt; trades++; } };
       const shelter = () => { qc = true; if (IV) buy("P", cash * inv.frac); return shName; };
-      const sig = qc50 && QS[i - 1];
-      const toQ = (why) => { if (sig) { return why + " → " + shelter() + " (QQQ가 50일선 아래)"; } buy("Q", cash); qc = false; return why + " → 전부 QQQ"; };
+      const sig = qc50 && QS[i - 1] && !(nsh && RSI[i - 1] != null && RSI[i - 1] < nsh);
+      const toQ = (why) => { if (sig) { return why + " → " + shelter() + " (QQQ가 50일선 아래)"; } buy("Q", cash); qc = false; return why + " → 전부 QQQ" + (qc50 && QS[i - 1] && IV ? ` (RSI ${nsh} 아래라 대피 안 함)` : ""); };
       let what = null;
       if (oshold > 0) oshold--;
       if (above === null) {
