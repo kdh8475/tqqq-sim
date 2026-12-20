@@ -38,7 +38,9 @@
       } else if (above && pc < pm * (1 - band / 100)) {
         above = false; sellT(); cnt = 0; what = toQ(`${o.ml}일선 -${band}% 아래`); k = "sell";
       } else if (!above && pc > pm * (1 + band / 100)) {
-        above = true; blocked = false; sellQ(); buyT(); cnt = 2; what = `${o.ml}일선 +${band}% 위 → 전부 BTC`; k = "buy";
+        const had = t > 0 && cash <= 0 && !q; // 이미 BTC를 들고 있으면 매매 없음(화살표·매매 횟수에서 뺌)
+        above = true; blocked = false; sellQ(); buyT(); cnt = 2;
+        if (had) what = `${o.ml}일선 +${band}% 위로 올라섬 → BTC 계속 보유`; else { what = `${o.ml}일선 +${band}% 위 → 전부 BTC`; k = "buy"; }
       } else if (!above && t && pc <= tcost / t * (1 - o.stop / 100)) {
         sellT(); cnt = 0; blocked = true; what = toQ(`손절: BTC 평단 -${o.stop}%`) + ` (${o.ml}일선 위로 갈 때까지 과매도 매수 멈춤)`; k = "stop";
       } else if (osg && cnt < 2 && !blocked && (above || pc <= pm * (1 - o.md / 100))) {
