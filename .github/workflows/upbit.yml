@@ -1,6 +1,6 @@
 name: update upbit data
 # 업비트 BTC 시뮬레이터(upbit/) 자료 갱신. 업비트 일봉은 한국 시간 오전 9시에 끝남.
-# 정시: cron-job.org가 매일 09:05에 workflow_dispatch로 실행. 예비: GitHub 자체 예약 09:40 (몇 시간 늦을 수 있음, 새 자료 없으면 아무것도 안 함)
+# GitHub 자체 예약 매일 09:40 (몇 시간 늦을 수 있음, 새 자료 없으면 아무것도 안 함). 필요하면 cron-job.org가 workflow_dispatch로 호출해도 됨
 on:
   schedule:
     - cron: "40 0 * * *"   # 한국 매일 09:40 (예비)
